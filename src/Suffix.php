@@ -8,6 +8,7 @@ use Stringable;
 
 use function count;
 use function in_array;
+use function is_bool;
 
 final class Suffix implements EffectiveTopLevelDomain
 {
@@ -122,6 +123,21 @@ final class Suffix implements EffectiveTopLevelDomain
         return self::PRIVATE === $this->section;
     }
 
+    public function isAbsolute(): bool
+    {
+        return '' === $this->domain->label(0);
+    }
+
+    public function withoutRootLabel(): self
+    {
+        return new self($this->domain->withoutRootLabel(), $this->section);
+    }
+
+    public function withRootLabel(): self
+    {
+        return new self($this->domain->withRootLabel(), $this->section);
+    }
+
     public function domain(): DomainName
     {
         return $this->domain;
@@ -168,5 +184,26 @@ final class Suffix implements EffectiveTopLevelDomain
         }
 
         return new self($newDomain, $this->section);
+    }
+
+    /**
+     * Apply the callback if the given "condition" is (or resolves to) true.
+     *
+     * @param (callable($this): bool)|bool $condition
+     * @param callable($this): (self|null) $onSuccess
+     * @param ?callable($this): (self|null) $onFail
+     *
+     */
+    public function when(callable|bool $condition, callable $onSuccess, ?callable $onFail = null): self
+    {
+        if (!is_bool($condition)) {
+            $condition = $condition($this);
+        }
+
+        return match (true) {
+            $condition => $onSuccess($this),
+            null !== $onFail => $onFail($this),
+            default => $this,
+        } ?? $this;
     }
 }
