@@ -171,7 +171,7 @@ final class Rules implements PublicSuffixList
     public function getCookieDomain(DomainNameProvider|Host|Stringable|string|int|null $host): ResolvedDomainName
     {
         $domain = $this->validateDomain($host);
-        [$suffixLength, $section] = $this->resolveSuffix($domain->withoutRootLabel(), self::UNKNOWN_DOMAINS);
+        [$suffixLength, $section] = $this->resolveSuffix($domain, self::UNKNOWN_DOMAINS);
 
         return match (true) {
             self::ICANN_DOMAINS === $section => ResolvedDomain::fromICANN($domain, $suffixLength),
@@ -230,6 +230,7 @@ final class Rules implements PublicSuffixList
      */
     private function resolveSuffix(DomainName $domain, string $section): array
     {
+        $domain = $domain->withoutRootLabel();
         $icannSuffixLength = $this->getPublicSuffixLengthFromSection($domain, self::ICANN_DOMAINS);
         if (1 > $icannSuffixLength) {
             return [1, self::UNKNOWN_DOMAINS];

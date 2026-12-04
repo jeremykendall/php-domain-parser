@@ -128,6 +128,22 @@ final class RulesTest extends TestCase
         self::assertSame('ac.be', $domain->suffix()->value());
     }
 
+    public function testWithAbsoluteICANNDomain(): void
+    {
+        $domain = self::$rules->getICANNDomain('private.ulb.ac.be.');
+
+        self::assertSame('private.ulb.ac.be.', $domain->value());
+        self::assertSame('ac.be', $domain->suffix()->value());
+    }
+
+    public function testWithAbsolutePrivateDomain(): void
+    {
+        $domain = self::$rules->getPrivateDomain('thephpleague.github.io.');
+
+        self::assertSame('thephpleague.github.io.', $domain->value());
+        self::assertSame('github.io', $domain->suffix()->value());
+    }
+
     public function testWithICANNDomainInvalid(): void
     {
         $domain = 'example.invalidICANNTLD';
