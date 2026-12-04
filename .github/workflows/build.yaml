@@ -1,29 +1,30 @@
 name: build
+
 on:
     push: ~
     pull_request: ~
+
 jobs:
     linux_tests:
-        name: PHP ${{ matrix.php }} - ${{ matrix.stability }} - ${{ matrix.flags }}
+        name: PHP ${{ matrix.php }} - ${{ matrix.stability }}
         runs-on: ubuntu-22.04
 
         strategy:
+            fail-fast: false
             matrix:
-                php: ['8.1', '8.2', '8.3', '8.4', '8.5']
+                php: ['8.1', '8.2', '8.3', '8.4', '8.5', '8.6', '8.7']
                 stability: [prefer-lowest, prefer-stable]
 
-                include:
-                    - php: '8.6'
-                      stability: prefer-stable
-                      flags: "--ignore-platform-req=php"
-            fail-fast: false
+                exclude:
+                    - php: '8.7'
+                      stability: prefer-lowest
 
         steps:
             - name: Checkout code
-              uses: actions/checkout@v6
+              uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
             - name: Setup PHP
-              uses: shivammathur/setup-php@v2
+              uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
               with:
                   php-version: ${{ matrix.php }}
                   coverage: xdebug
@@ -32,46 +33,45 @@ jobs:
             - name: Validate composer files
               run: composer validate --strict
 
-            # Cache "vendor" so stable builds skip installation entirely
-            - name: Cache vendor
-              uses: actions/cache@v6
+            # Cache Composer downloads, not vendor.
+            - name: Cache Composer packages
+              uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
               with:
-                  path: vendor
-                  key: ${{ runner.os }}-vendor-${{ hashFiles('composer.lock') }}
+                  path: ~/.composer/cache/files
+                  key: ${{ runner.os }}-composer-${{ hashFiles('composer.lock') }}
                   restore-keys: |
-                      ${{ runner.os }}-vendor-
+                      ${{ runner.os }}-composer-
 
-            # INSTALL logic
-            # 1. STABLE php + STABLE deps → composer install (NO updates)
-            - name: Install dependencies (install)
-              if: ${{ matrix.stability == 'prefer-stable' && matrix.php != '8.6' }}
+            # Stable PHP + stable dependencies
+            - name: Install dependencies
+              if: ${{ matrix.stability == 'prefer-stable' && matrix.php != '8.7' }}
               run: composer install --prefer-dist --no-interaction --no-progress
 
-            # 2. prefer-lowest → must use composer update
+            # Lowest dependencies
             - name: Install dependencies (prefer-lowest)
               if: ${{ matrix.stability == 'prefer-lowest' }}
               run: composer update --prefer-lowest --prefer-dist --no-interaction --no-progress
 
-            # 3. PHP 8.6 dev → always update
+            # PHP nightly / development version
             - name: Install dependencies (nightly)
-              if: ${{ matrix.php == '8.6' }}
-              run: composer update --prefer-stable --prefer-dist --no-interaction --no-progress ${{ matrix.flags }}
+              if: ${{ matrix.php == '8.7' }}
+              run: composer update --prefer-stable --prefer-dist --no-interaction --no-progress --ignore-platform-req=php
 
+            # Unit tests
             - name: Run Unit tests with coverage
-              if: ${{ matrix.php != '8.6' }}
+              if: ${{ matrix.php != '8.7' }}
               run: composer phpunit
 
             - name: Run Unit tests without coverage (nightly)
-              if: ${{ matrix.php == '8.6' }}
+              if: ${{ matrix.php == '8.7' }}
               run: composer phpunit:no-coverage
-              continue-on-error: true
 
-            # STATIC ANALYSIS (only once)
+            # Static analysis
             - name: Run static analysis
-              if: ${{ matrix.php == '8.5' && matrix.stability == 'prefer-stable' }}
+              if: ${{ matrix.php == '8.6' && matrix.stability == 'prefer-stable' }}
               run: composer phpstan
 
-            # CODING STYLE (only once)
+            # Coding style
             - name: Run Coding style rules
-              if: ${{ matrix.php == '8.5' && matrix.stability == 'prefer-stable' }}
+              if: ${{ matrix.php == '8.6' && matrix.stability == 'prefer-stable' }}
               run: composer phpcs:fix
