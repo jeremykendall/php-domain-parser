@@ -79,6 +79,11 @@ final class SuffixTest extends TestCase
         self::assertTrue($suffix->isPrivate());
         self::assertFalse($suffix->isIANA());
         self::assertSame('be', $suffix->domain()->toString());
+        self::assertFalse($suffix->isAbsolute());
+        self::assertTrue($suffix->withRootLabel()->isAbsolute());
+
+        self::assertNotSame($suffix->withRootLabel()->value(), $suffix->withoutRootLabel()->value());
+        self::assertSame($suffix->withoutRootLabel()->value(), $suffix->value());
 
         $this->expectException(SyntaxError::class);
 
