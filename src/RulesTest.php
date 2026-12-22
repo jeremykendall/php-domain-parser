@@ -659,4 +659,29 @@ final class RulesTest extends TestCase
             ],
         ];
     }
+
+    #[DataProvider('providePublicSuffixListWithIrregularWhitespace')]
+    public function testIrregularWhitespaceInPublicSuffixListIsIgnored(string $content): void
+    {
+        $result = Rules::fromString($content)->resolve(Domain::fromIDNA2008('www.example.co.uk'));
+
+        self::assertSame('co.uk', $result->suffix()->toString());
+        self::assertTrue($result->suffix()->isICANN());
+        self::assertSame('example.co.uk', $result->registrableDomain()->toString());
+    }
+
+    /**
+     * @return iterable<string, array{content: string}>
+     */
+    public static function providePublicSuffixListWithIrregularWhitespace(): iterable
+    {
+        $list = "// ===BEGIN ICANN DOMAINS===\nuk\nco.uk\n// ===END ICANN DOMAINS===\n";
+
+        yield 'without irregularities' => ['content' => $list];
+        yield 'utf-8 byte order mark' => ['content' => "\xEF\xBB\xBF".$list];
+        yield 'trailing space' => ['content' => str_replace("co.uk\n", "co.uk \n", $list)];
+        yield 'trailing tab' => ['content' => str_replace("uk\nco", "uk\t\nco", $list)];
+        yield 'leading space' => ['content' => str_replace('co.uk', '  co.uk', $list)];
+        yield 'crlf line endings' => ['content' => str_replace("\n", "\r\n", $list)];
+    }
 }
