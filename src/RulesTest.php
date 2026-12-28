@@ -657,6 +657,14 @@ final class RulesTest extends TestCase
                 'inputDomain' => 'test-domain.qcx.io',
                 'expectedSuffix' => 'qcx.io',
             ],
+            'wildcard rule below another wildcard rule' => [
+                'inputDomain' => 'test-domain.region.oci.customer-oci.com',
+                'expectedSuffix' => 'region.oci.customer-oci.com',
+            ],
+            'wildcard rule next to a longer rule' => [
+                'inputDomain' => 'test-domain.region.customer-oci.com',
+                'expectedSuffix' => 'region.customer-oci.com',
+            ],
         ];
     }
 }

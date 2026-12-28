@@ -262,16 +262,14 @@ final class Rules implements PublicSuffixList
                 return $labelCount;
             }
 
-            //match wildcard rule
+            //match wildcard rule, a longer rule can still match below the label
             if (array_key_exists('*', $rules)) {
-                ++$labelCount;
-
-                return $labelCount;
+                $matchedCount = $labelCount + 1;
             }
 
             //no match found
             if (!array_key_exists($label, $rules)) {
-                return self::PRIVATE_DOMAINS === $section ? $matchedCount : $labelCount;
+                break;
             }
 
             ++$labelCount;
@@ -282,6 +280,6 @@ final class Rules implements PublicSuffixList
             }
         }
 
-        return self::PRIVATE_DOMAINS === $section ? $matchedCount : $labelCount;
+        return self::PRIVATE_DOMAINS === $section ? $matchedCount : max($matchedCount, $labelCount);
     }
 }
