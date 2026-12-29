@@ -154,6 +154,56 @@ final class RulesTest extends TestCase
         self::$rules->getICANNDomain($domain);
     }
 
+    #[DataProvider('icannLabelPathProvider')]
+    public function testWithICANNDomainOnTheLabelPathOfALongerRule(string $host, string $registrableDomain, ?string $subDomain): void
+    {
+        $domain = self::$rules->getICANNDomain($host);
+
+        self::assertSame('no', $domain->suffix()->value());
+        self::assertSame($registrableDomain, $domain->registrableDomain()->value());
+        self::assertSame($subDomain, $domain->subDomain()->value());
+    }
+
+    /**
+     * @return iterable<string, array{0:string, 1:string, 2:string|null}>
+     */
+    public static function icannLabelPathProvider(): iterable
+    {
+        yield 'domain on the path of a longer rule' => ['nordland.no', 'nordland.no', null];
+        yield 'domain below the path of a longer rule' => ['www.nordland.no', 'nordland.no', 'www'];
+        yield 'IDN domain below the path of a longer rule' => ['www.møre-og-romsdal.no', 'møre-og-romsdal.no', 'www'];
+    }
+
+    public function testWithICANNTopLevelDomainWithoutItsOwnRule(): void
+    {
+        $domain = self::$rules->getICANNDomain('www.example.za');
+
+        self::assertSame('za', $domain->suffix()->value());
+        self::assertSame('example.za', $domain->registrableDomain()->value());
+    }
+
+    public function testTheOrderOfTheRulesDoesNotMatter(): void
+    {
+        $rules = Rules::fromString(<<<EOF
+// ===BEGIN ICANN DOMAINS===
+co.uk
+uk
+// ===END ICANN DOMAINS===
+// ===BEGIN PRIVATE DOMAINS===
+eu.example.co.uk
+example.co.uk
+// ===END PRIVATE DOMAINS===
+EOF);
+
+        $icannSuffix = $rules->resolve('foo.uk')->suffix();
+        self::assertSame('uk', $icannSuffix->value());
+        self::assertTrue($icannSuffix->isICANN());
+
+        $privateSuffix = $rules->resolve('foo.example.co.uk')->suffix();
+        self::assertSame('example.co.uk', $privateSuffix->value());
+        self::assertTrue($privateSuffix->isPrivate());
+    }
+
     public function testWithPrivateDomainInvalid(): void
     {
         $domain = 'private.ulb.ac.be';

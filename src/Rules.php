@@ -144,6 +144,9 @@ final class Rules implements PublicSuffixList
 
         if ($isDomain && [] !== $ruleParts) {
             $list[$rule] = self::addRule($list[$rule], $ruleParts); /* @phpstan-ignore-line */
+        } elseif ($isDomain && [] !== $list[$rule]) {
+            // a longer rule was already added below this one
+            $list[$rule][self::DOMAIN_RULE_MARKER] = '';
         }
 
         return $list;
@@ -275,11 +278,15 @@ final class Rules implements PublicSuffixList
             ++$labelCount;
             /** @var array<array-key, mixed> $rules */
             $rules = $rules[$label];
-            if ([] === $rules || array_key_exists(self::DOMAIN_RULE_MARKER, $rules)) {
+            if ([] === $rules
+                || array_key_exists(self::DOMAIN_RULE_MARKER, $rules)
+                || (self::ICANN_DOMAINS === $section && array_key_exists('*', $rules))
+            ) {
                 $matchedCount = $labelCount;
             }
         }
 
-        return self::PRIVATE_DOMAINS === $section ? $matchedCount : max($matchedCount, $labelCount);
+        // a listed TLD is always a match, even if the list only has longer rules for it
+        return self::ICANN_DOMAINS === $section ? max($matchedCount, min(1, $labelCount)) : $matchedCount;
     }
 }
