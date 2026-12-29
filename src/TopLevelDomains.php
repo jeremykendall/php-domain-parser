@@ -17,7 +17,7 @@ use function trim;
 final class TopLevelDomains implements TopLevelDomainList
 {
     private const IANA_DATE_FORMAT = 'D M d H:i:s Y e';
-    private const REGEXP_HEADER_LINE = '/^\# Version (?<version>\d+), Last Updated (?<date>.*?)$/';
+    private const REGEXP_HEADER_LINE = '/^\# Version (?<version>\d+), Last Updated (?<date>[^\0]*?)$/';
 
     /**
      * @param array<string, int> $records
@@ -102,8 +102,10 @@ final class TopLevelDomains implements TopLevelDomainList
             throw UnableToLoadTopLevelDomainList::dueToInvalidVersionLine($content);
         }
 
-        /** @var DateTimeImmutable $date */
         $date = DateTimeImmutable::createFromFormat(self::IANA_DATE_FORMAT, $matches['date']);
+        if (false === $date) {
+            throw UnableToLoadTopLevelDomainList::dueToInvalidVersionLine($content);
+        }
 
         return [
             'version' => $matches['version'],

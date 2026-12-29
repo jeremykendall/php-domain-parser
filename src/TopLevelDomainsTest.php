@@ -114,6 +114,23 @@ EOF;
         ];
     }
 
+    #[DataProvider('invalidDateProvider')]
+    public function testConverterThrowsExceptionWithAnInvalidDate(string $date): void
+    {
+        $this->expectException(UnableToLoadTopLevelDomainList::class);
+
+        TopLevelDomains::fromString("# Version 2018082200, Last Updated $date\nCOM\n");
+    }
+
+    /**
+     * @return iterable<string, array{0:string}>
+     */
+    public static function invalidDateProvider(): iterable
+    {
+        yield 'other date format' => ['2018-08-22'];
+        yield 'NUL byte' => ["Wed Aug 22 07:07:01 2018\0 UTC"];
+    }
+
     public function testSetState(): void
     {
         /** @var TopLevelDomains $topLevelDomains */
