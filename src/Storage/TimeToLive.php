@@ -24,8 +24,11 @@ final class TimeToLive
     {
         try {
             set_error_handler(fn () => true);
-            $interval = DateInterval::createFromDateString($duration);
-            restore_error_handler();
+            try {
+                $interval = DateInterval::createFromDateString($duration);
+            } finally {
+                restore_error_handler();
+            }
             $interval instanceof DateInterval || throw new InvalidArgumentException('The ttl value "'.$duration.'" can not be parsable by `DateInterval::createFromDateString`.'); /* @phpstan-ignore-line */
         } catch (Throwable $exception) {
             if (!$exception instanceof InvalidArgumentException) {

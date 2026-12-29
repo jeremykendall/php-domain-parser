@@ -7,6 +7,7 @@ namespace Pdp\Storage;
 use DateInterval;
 use DateTimeImmutable;
 use DateTimeZone;
+use InvalidArgumentException;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Stringable;
@@ -46,6 +47,27 @@ final class TimeToLiveTest extends TestCase
             'input' => '-3 days',
             'expected' => DateInterval::createFromDateString('-3 DAYS'),
         ];
+    }
+
+    public function testItRestoresTheErrorHandlerIfTheDurationIsInvalid(): void
+    {
+        $handler = fn (): bool => false;
+        set_error_handler($handler);
+
+        try {
+            TimeToLive::fromDurationString('foobar');
+            self::fail('An exception should have been thrown.');
+        } catch (InvalidArgumentException) {
+            $currentHandler = set_error_handler(null);
+            restore_error_handler();
+            if ($handler !== $currentHandler) {
+                restore_error_handler();
+            }
+
+            self::assertSame($handler, $currentHandler);
+        } finally {
+            restore_error_handler();
+        }
     }
 
     public function testItCastToNullWithNull(): void
