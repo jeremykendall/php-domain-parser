@@ -28,7 +28,8 @@ final class TopLevelDomainListPsr18Client implements TopLevelDomainListClient
             throw UnableToLoadResource::dueToUnavailableService($uri, $exception);
         }
 
-        if (400 <= $response->getStatusCode()) {
+        // PSR-18 clients do not have to follow redirections
+        if (200 > $response->getStatusCode() || 300 <= $response->getStatusCode()) {
             throw UnableToLoadResource::dueToUnexpectedStatusCode($uri, $response->getStatusCode());
         }
 

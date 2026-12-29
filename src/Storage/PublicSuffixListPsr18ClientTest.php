@@ -67,6 +67,30 @@ final class PublicSuffixListPsr18ClientTest extends TestCase
         $storage->get('http://www.example.com');
     }
 
+    public function testItWillThrowIfTheResponseIsARedirection(): void
+    {
+        $client = new class () implements ClientInterface {
+            public function sendRequest(RequestInterface $request): ResponseInterface
+            {
+                return new Response(301, ['Location' => 'https://www.example.com']);
+            }
+        };
+
+        $requestFactory = new class () implements RequestFactoryInterface {
+            public function createRequest(string $method, $uri): RequestInterface
+            {
+                return new Request($method, $uri);
+            }
+        };
+
+        $this->expectException(UnableToLoadResource::class);
+        $this->expectExceptionMessage('Invalid response from URI: `http://www.example.com`.');
+        $this->expectExceptionCode(301);
+
+        $storage = new PublicSuffixListPsr18Client($client, $requestFactory);
+        $storage->get('http://www.example.com');
+    }
+
     public function testItWillThrowIfTheReturnedStatusCodeIsNotOK(): void
     {
         $client = new class () implements ClientInterface {
