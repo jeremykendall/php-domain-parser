@@ -235,7 +235,12 @@ final class RegisteredName implements DomainName
             return $this;
         }
 
-        return new self($this->type, $domain);
+        try {
+            return new self($this->type, $domain);
+        } catch (SyntaxError) {
+            // the unicode form is too long to be converted back
+            return $this;
+        }
     }
 
     /**

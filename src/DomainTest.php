@@ -29,6 +29,22 @@ final class DomainTest extends TestCase
         ];
     }
 
+    public function testItThrowsIfTheIDNHostIsTooLong(): void
+    {
+        $this->expectException(SyntaxError::class);
+
+        Domain::fromIDNA2008(str_repeat('bébé.', 30).'com');
+    }
+
+    public function testToUnicodeReturnsTheSameHostIfItIsTooLong(): void
+    {
+        foreach ([40, 126] as $nbLabels) {
+            $domain = Domain::fromIDNA2008(str_repeat('xn--bb-bjab.', $nbLabels).'com');
+
+            self::assertSame($domain->value(), $domain->toUnicode()->value());
+        }
+    }
+
     public function testToUnicodeNeverThrowsException(): void
     {
         self::assertSame(
