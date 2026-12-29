@@ -561,6 +561,20 @@ final class ResolvedDomainTest extends TestCase
                 'expectedSld' => 'hamburger',
                 'expectedHost' => 'www.hamburger.co.uk',
             ],
+            'absolute domain' => [
+                'host' => 'www.bbc.co.uk.',
+                'publicSuffix' => 'co.uk',
+                'sld' => 'hamburger',
+                'expectedSld' => 'hamburger',
+                'expectedHost' => 'www.hamburger.co.uk.',
+            ],
+            'absolute domain without a subdomain' => [
+                'host' => 'bbc.co.uk.',
+                'publicSuffix' => 'co.uk',
+                'sld' => 'hamburger',
+                'expectedSld' => 'hamburger',
+                'expectedHost' => 'hamburger.co.uk.',
+            ],
         ];
     }
 

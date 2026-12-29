@@ -275,7 +275,9 @@ final class ResolvedDomain implements ResolvedDomainName
             return $this;
         }
 
-        return new self($newRegistrableDomain->prepend($this->subDomain), $this->suffix);
+        $domain = $newRegistrableDomain->prepend($this->subDomain);
+
+        return new self($domain->when($this->domain->isAbsolute(), fn (DomainName $domainName) => $domainName->withRootLabel()), $this->suffix);
     }
 
     /**
