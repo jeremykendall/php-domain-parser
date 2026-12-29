@@ -100,8 +100,8 @@ final class Idna
         /* @param-out array{errors: int, isTransitionalDifferent: bool, result: string} $idnaInfo */
         idn_to_ascii($domain, $options, INTL_IDNA_VARIANT_UTS46, $idnaInfo);
 
-        /** @var array{result:string, isTransitionalDifferent:bool, errors:int} $idnaInfo */
-        $info = IdnaInfo::fromIntl($idnaInfo);
+        /** @var array{result?:string, isTransitionalDifferent?:bool, errors?:int} $idnaInfo */
+        $info = self::infoFromIntl($domain, $idnaInfo);
         if (0 !== $info->errors()) {
             throw SyntaxError::dueToIDNAError($domain, $info);
         }
@@ -125,12 +125,26 @@ final class Idna
         /* @param-out array{errors: int, isTransitionalDifferent: bool, result: string} $idnaInfo */
         idn_to_utf8($domain, $options, INTL_IDNA_VARIANT_UTS46, $idnaInfo);
 
-        /** @var array{result:string, isTransitionalDifferent:bool, errors:int} $idnaInfo */
-        $info = IdnaInfo::fromIntl($idnaInfo);
+        /** @var array{result?:string, isTransitionalDifferent?:bool, errors?:int} $idnaInfo */
+        $info = self::infoFromIntl($domain, $idnaInfo);
         if (0 !== $info->errors()) {
             return IdnaInfo::fromIntl(['result' => $domain, 'isTransitionalDifferent' => false, 'errors' => 0]);
         }
 
         return $info;
+    }
+
+    /**
+     * The intl extension leaves the info array empty if the converted domain does not fit in its 255 bytes buffer.
+     *
+     * @param array{result?:string, isTransitionalDifferent?:bool, errors?:int} $idnaInfo
+     */
+    private static function infoFromIntl(string $domain, array $idnaInfo): IdnaInfo
+    {
+        return IdnaInfo::fromIntl($idnaInfo + [
+            'result' => $domain,
+            'isTransitionalDifferent' => false,
+            'errors' => self::ERROR_DOMAIN_NAME_TOO_LONG,
+        ]);
     }
 }
