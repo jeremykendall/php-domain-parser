@@ -248,6 +248,14 @@ EOF;
         self::assertFalse($result->suffix()->isIANA());
     }
 
+    public function testResolveWithUnResolvableAbsoluteDomain(): void
+    {
+        $result = self::$topLevelDomains->resolve('be.');
+
+        self::assertSame('be.', $result->value());
+        self::assertNull($result->suffix()->value());
+    }
+
     public function testGetTopLevelDomainWithUnResolvableDomain(): void
     {
         $this->expectException(UnableToResolveDomain::class);

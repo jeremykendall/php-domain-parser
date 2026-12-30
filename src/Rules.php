@@ -72,10 +72,15 @@ final class Rules implements PublicSuffixList
         $rules = [self::ICANN_DOMAINS => [], self::PRIVATE_DOMAINS => []];
         $section = '';
         $file = new SplTempFileObject();
-        $file->fwrite($content);
+        $file->fwrite(str_starts_with($content, "\xEF\xBB\xBF") ? substr($content, 3) : $content);
         $file->setFlags(SplFileObject::DROP_NEW_LINE | SplFileObject::READ_AHEAD | SplFileObject::SKIP_EMPTY);
         /** @var string $line */
         foreach ($file as $line) {
+            $line = trim($line);
+            if ('' === $line) {
+                continue;
+            }
+
             $section = self::getSection($section, $line);
             if (in_array($section, [self::PRIVATE_DOMAINS, self::ICANN_DOMAINS], true) && !str_contains($line, '//')) {
                 $rules[$section] = self::addRule($rules[$section], explode('.', $line));

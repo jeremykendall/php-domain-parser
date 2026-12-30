@@ -70,7 +70,7 @@ final class ResolvedDomain implements ResolvedDomainName
     {
         $domain = self::setDomainName($domain);
 
-        return new self($domain, Suffix::fromUnknown($domain->slice(0, $suffixLength)));
+        return new self($domain, Suffix::fromUnknown($domain->withoutRootLabel()->slice(0, $suffixLength)));
     }
 
     /**
@@ -115,11 +115,12 @@ final class ResolvedDomain implements ResolvedDomainName
             ];
         }
 
-        if (2 > count($this->domain)) {
+        $domain = $this->domain->withoutRootLabel();
+        if (2 > count($domain)) {
             throw UnableToResolveDomain::dueToUnresolvableDomain($this->domain);
         }
 
-        if ($this->domain->value() === $suffixValue) {
+        if ($domain->value() === $suffixValue) {
             throw UnableToResolveDomain::dueToIdenticalValue($this->domain);
         }
 

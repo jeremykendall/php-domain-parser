@@ -144,6 +144,41 @@ final class RulesTest extends TestCase
         self::assertSame('github.io', $domain->suffix()->value());
     }
 
+    public function testWithAbsoluteDomainAndUnknownSuffix(): void
+    {
+        $domain = self::$rules->resolve('www.example.faketld.');
+
+        self::assertSame('www.example.faketld.', $domain->value());
+        self::assertFalse($domain->suffix()->isKnown());
+        self::assertSame('faketld', $domain->suffix()->value());
+        self::assertSame('example', $domain->secondLevelDomain()->value());
+        self::assertSame('example.faketld', $domain->registrableDomain()->value());
+        self::assertSame('www', $domain->subDomain()->value());
+    }
+
+    #[DataProvider('unresolvableAbsoluteDomainProvider')]
+    public function testWithUnresolvableAbsoluteDomain(string $host): void
+    {
+        $domain = self::$rules->resolve($host);
+
+        self::assertSame($host, $domain->value());
+        self::assertNull($domain->suffix()->value());
+
+        $this->expectException(UnableToResolveDomain::class);
+
+        self::$rules->getCookieDomain($host);
+    }
+
+    /**
+     * @return iterable<string, array{0:string}>
+     */
+    public static function unresolvableAbsoluteDomainProvider(): iterable
+    {
+        yield 'single label' => ['localhost.'];
+        yield 'top level domain' => ['be.'];
+        yield 'domain identical to its public suffix' => ['ac.be.'];
+    }
+
     public function testWithICANNDomainInvalid(): void
     {
         $domain = 'example.invalidICANNTLD';
@@ -716,5 +751,30 @@ EOF);
                 'expectedSuffix' => 'region.customer-oci.com',
             ],
         ];
+    }
+
+    #[DataProvider('providePublicSuffixListWithIrregularWhitespace')]
+    public function testIrregularWhitespaceInPublicSuffixListIsIgnored(string $content): void
+    {
+        $result = Rules::fromString($content)->resolve(Domain::fromIDNA2008('www.example.co.uk'));
+
+        self::assertSame('co.uk', $result->suffix()->toString());
+        self::assertTrue($result->suffix()->isICANN());
+        self::assertSame('example.co.uk', $result->registrableDomain()->toString());
+    }
+
+    /**
+     * @return iterable<string, array{content: string}>
+     */
+    public static function providePublicSuffixListWithIrregularWhitespace(): iterable
+    {
+        $list = "// ===BEGIN ICANN DOMAINS===\nuk\nco.uk\n// ===END ICANN DOMAINS===\n";
+
+        yield 'without irregularities' => ['content' => $list];
+        yield 'utf-8 byte order mark' => ['content' => "\xEF\xBB\xBF".$list];
+        yield 'trailing space' => ['content' => str_replace("co.uk\n", "co.uk \n", $list)];
+        yield 'trailing tab' => ['content' => str_replace("uk\nco", "uk\t\nco", $list)];
+        yield 'leading space' => ['content' => str_replace('co.uk', '  co.uk', $list)];
+        yield 'crlf line endings' => ['content' => str_replace("\n", "\r\n", $list)];
     }
 }
