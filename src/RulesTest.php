@@ -144,6 +144,41 @@ final class RulesTest extends TestCase
         self::assertSame('github.io', $domain->suffix()->value());
     }
 
+    public function testWithAbsoluteDomainAndUnknownSuffix(): void
+    {
+        $domain = self::$rules->resolve('www.example.faketld.');
+
+        self::assertSame('www.example.faketld.', $domain->value());
+        self::assertFalse($domain->suffix()->isKnown());
+        self::assertSame('faketld', $domain->suffix()->value());
+        self::assertSame('example', $domain->secondLevelDomain()->value());
+        self::assertSame('example.faketld', $domain->registrableDomain()->value());
+        self::assertSame('www', $domain->subDomain()->value());
+    }
+
+    #[DataProvider('unresolvableAbsoluteDomainProvider')]
+    public function testWithUnresolvableAbsoluteDomain(string $host): void
+    {
+        $domain = self::$rules->resolve($host);
+
+        self::assertSame($host, $domain->value());
+        self::assertNull($domain->suffix()->value());
+
+        $this->expectException(UnableToResolveDomain::class);
+
+        self::$rules->getCookieDomain($host);
+    }
+
+    /**
+     * @return iterable<string, array{0:string}>
+     */
+    public static function unresolvableAbsoluteDomainProvider(): iterable
+    {
+        yield 'single label' => ['localhost.'];
+        yield 'top level domain' => ['be.'];
+        yield 'domain identical to its public suffix' => ['ac.be.'];
+    }
+
     public function testWithICANNDomainInvalid(): void
     {
         $domain = 'example.invalidICANNTLD';
